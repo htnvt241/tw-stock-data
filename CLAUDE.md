@@ -6,7 +6,7 @@
 
 | 資料 | 使用的網站 | 用途 |
 |---|---|---|
-| `data/revenue/` | 目前還沒有。預定第一個是 `htnvt241/insiders`（多方信號） | |
+| `data/revenue/`（`index.json`、`YYYYMM.json`） | `htnvt241/insiders` 的 `crawler/bull.py`，從 raw.githubusercontent.com 的 main 讀取 | 多方信號「逆勢買＋營收加速」「營收新高＋買進」 |
 
 - 新增使用者時，在這張表登記，並在該網站的 repo 註明依賴這裡。
 - 已有使用者的檔案，只能新增欄位或新檔案；要改名、改單位、改欄位順序或刪除，先改好所有使用的網站。
