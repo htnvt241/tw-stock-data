@@ -1,0 +1,73 @@
+# 月營收：每月 1～15 日台灣時間晚上 10 點抓上個月的資料（公司最晚次月 10 日公布，遇假日順延）
+# 檢查不通過的月份會保留舊檔，並讓這次執行顯示失敗（GitHub 寄信通知）；規則見 crawler/revenue.py
+# 也可以到 Actions →「revenue」→「Run workflow」手動執行，可指定月份
+# 改程式的 PR 會實際抓一次來測試，但不存檔
+
+name: revenue
+
+on:
+  schedule:
+    - cron: "0 14 1-15 * *"
+  workflow_dispatch:
+    inputs:
+      month:
+        description: "西元年月，例 202611；空白 = 上個月和再前一個月"
+        required: false
+        default: ""
+  pull_request:
+    paths: ["crawler/revenue.py", "tests/**", ".github/workflows/revenue.yml"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: revenue-${{ github.event_name == 'pull_request' && github.head_ref || 'main' }}
+  cancel-in-progress: false
+
+jobs:
+  revenue:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.head_ref || github.ref_name }}
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: 測試檢查規則
+        run: python -m unittest discover -s tests
+
+      - name: 抓月營收
+        id: fetch
+        continue-on-error: true
+        env:
+          PYTHONUTF8: "1"
+          MONTH: ${{ github.event.inputs.month }}
+        run: |
+          python crawler/revenue.py $MONTH && ok=0 || ok=1
+          git diff --stat -- data
+          exit $ok
+
+      # 一個月份失敗時，另一個通過檢查的月份仍然存檔
+      - name: 存回結果
+        if: github.event_name != 'pull_request'
+        run: |
+          git config user.name "stock-data-bot"
+          git config user.email "stock-data-bot@users.noreply.github.com"
+          git add data/revenue
+          if git diff --cached --quiet; then
+            echo "沒有新資料"
+          else
+            git commit -m "更新月營收 $(TZ=Asia/Taipei date '+%Y/%m/%d %H:%M')"
+            git pull --rebase
+            git push
+          fi
+
+      - name: 檢查不通過時通知
+        if: steps.fetch.outcome == 'failure'
+        run: |
+          echo "原因見上面「抓月營收」的錯誤訊息"
+          exit 1
