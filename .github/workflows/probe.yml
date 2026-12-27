@@ -1,6 +1,6 @@
 name: probe
 on: { push: { branches: [probe-xbrl] } }
-permissions: { contents: read }
+permissions: { contents: write }
 jobs:
   p:
     runs-on: ubuntu-latest
@@ -8,3 +8,4 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: python3 probe.py
+      - run: git config user.name b && git config user.email b@users.noreply.github.com && git add sample && git commit -qm "樣本 [skip ci]" && git push -q
