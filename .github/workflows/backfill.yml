@@ -24,7 +24,7 @@ jobs:
         env:
           PYTHONUTF8: "1"
           RANGE: ${{ github.event.inputs.range }}
-        run: python -u crawler/financials.py 2013Q1 2026Q3
+        run: python -u crawler/financials.py 2021Q4; python -u crawler/financials.py 2025Q4
       - name: 存回結果
         run: |
           git config user.name "stock-data-bot"

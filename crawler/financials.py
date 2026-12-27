@@ -151,7 +151,8 @@ def read_zip(data: bytes, k: str, codes: set[str]) -> dict:
     try:
         z = zipfile.ZipFile(io.BytesIO(data))
     except zipfile.BadZipFile:
-        raise DataError(f"{k}：下載到的不是壓縮檔")
+        text = re.sub(r"<[^>]+>|\s+", " ", data[:600].decode("utf-8", "replace")).strip()
+        raise DataError(f"{k}：下載到的不是完整的壓縮檔（{len(data) / 1e6:.1f} MB，開頭「{text[:80]}」）")
     best = {}                                                          # 合併 cr > 個體 ir > 其他
     for n in z.namelist():
         m = re.search(r"-(cr|ir|er)-(\d{4})-" + k + r"\.\w+$", n)
