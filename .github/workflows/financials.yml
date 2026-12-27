@@ -1,0 +1,48 @@
+# 財報：每天台灣時間早上 7:20 左右抓最近兩季（觀測站在半夜重新產生整季檔案）；公布淡季只在週一抓
+# 不用 FinMind。檢查不通過的季保留舊檔，並讓這次執行顯示失敗（GitHub 寄信通知）；規則見 crawler/financials.py
+# 手動執行：Actions →「financials」→「Run workflow」，可指定範圍（例 2013Q1 2026Q3）
+name: financials
+on:
+  schedule:
+    - cron: "20 23 * 3-5,8,11 *"
+    - cron: "20 23 * 1,2,6,7,9,10,12 0"
+  workflow_dispatch:
+    inputs:
+      range:
+        description: "季別或範圍，例 2026Q3 或 2013Q1 2026Q3；空白＝最近兩季"
+        required: false
+        default: ""
+permissions:
+  contents: write
+concurrency:
+  group: financials
+  cancel-in-progress: false
+jobs:
+  financials:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m unittest discover -s tests
+      - name: 抓財報
+        id: fetch
+        continue-on-error: true
+        env:
+          PYTHONUTF8: "1"
+          RANGE: ${{ github.event.inputs.range }}
+        run: python -u crawler/financials.py $RANGE
+      - name: 存回結果
+        run: |
+          git config user.name "stock-data-bot"
+          git config user.email "stock-data-bot@users.noreply.github.com"
+          git add data/financials
+          git diff --cached --quiet && exit 0
+          git commit -qm "更新財報 $(TZ=Asia/Taipei date '+%Y/%m/%d %H:%M')"
+          git pull -q --rebase
+          git push -q
+      - name: 檢查不通過時通知
+        if: steps.fetch.outcome == 'failure'
+        run: exit 1
