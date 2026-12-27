@@ -52,6 +52,19 @@ class Test(unittest.TestCase):
             self.assertEqual(index["latest_complete"], "202610")
             self.assertFalse(index["months"]["202611"]["complete"])
 
+    def test_company_files_match_months(self):
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(r, "DIR", Path(d)):
+            r.save("202610", {"1101": [10, 9], "2330": [30, 20]})
+            r.save("202611", {"2330": [31, 21]})
+            self.assertEqual(r.build_companies(), 2)
+            self.assertEqual(r.build_companies(), 0)  # 沒有新資料就沒有變動
+            got = r.json.loads((Path(d) / "co" / "2330.json").read_text(encoding="utf-8"))
+            self.assertEqual(got, {"code": "2330", "unit": "千元", "fields": r.FIELDS,
+                                   "m": {"202610": [30, 20], "202611": [31, 21]}})
+            r.save("202611", {"1101": [11, 9], "2330": [31, 21]})
+            self.assertEqual(r.build_companies(), 1)
+            self.assertEqual(set(r.build_index()["months"]), {"202610", "202611"})  # co/ 不影響各月清單
+
     def test_shift(self):
         self.assertEqual(r.shift("202601", -1), "202512")
         self.assertEqual(r.shift("202612", 1), "202701")

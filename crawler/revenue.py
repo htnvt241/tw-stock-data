@@ -1,6 +1,7 @@
 """
 抓月營收：公開資訊觀測站「每月營收彙總表」（上市／上櫃、國內／國外公司，共 4 頁）
-存成 data/revenue/YYYYMM.json（西元年月）和 data/revenue/index.json（各月家數、是否到齊）。
+存成 data/revenue/YYYYMM.json（西元年月）和 data/revenue/index.json（各月家數、是否到齊），
+並整理成每家公司一檔 data/revenue/co/代號.json（內容和各月檔案相同，給網頁查單一公司用）。
 
 用法：
   python crawler/revenue.py           # 上個月（台灣時間），並重抓再前一個月（公司事後更正）
@@ -137,6 +138,27 @@ def build_index() -> dict:
     return index
 
 
+def build_companies() -> int:
+    """每家公司一檔（由各月檔案整理，不另外抓）；回傳內容有變的家數"""
+    months = {p.stem: load(p.stem) for p in sorted(DIR.glob("[0-9]" * 6 + ".json"))}
+    out: dict[str, dict] = {}
+    for ym, rows in months.items():
+        for code, v in rows.items():
+            out.setdefault(code, {})[ym] = v
+    folder = DIR / "co"
+    folder.mkdir(exist_ok=True)
+    changed = 0
+    for code, m in out.items():
+        path = folder / f"{code}.json"
+        before = path.read_bytes() if path.exists() else None
+        dump(path, {"code": code, "unit": "千元", "fields": FIELDS, "m": m})
+        changed += path.read_bytes() != before
+    for path in folder.glob("*.json"):
+        if path.stem not in out:
+            path.unlink()
+    return changed
+
+
 def update(ym: str) -> int:
     new, old = fetch_month(ym), load(ym)
     if not new:
@@ -167,6 +189,7 @@ def main() -> int:
         except DataError as ex:
             errors.append(str(ex))
     index = build_index()
+    print(f"每家公司一檔：{build_companies()} 家有更新")
     if len(sys.argv) == 1:
         got = index["months"].get(last, {"count": 0, "complete": False})
         if today.day >= 11 and not got["count"]:

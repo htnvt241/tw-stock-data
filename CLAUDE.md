@@ -7,7 +7,8 @@
 | 資料 | 使用的網站 | 用途 |
 |---|---|---|
 | `data/revenue/`（各月檔案與 `index.json` 的 `latest_complete`） | `htnvt241/insiders` | 多空信號的月營收年增率、營收創 12 個月新高：`crawler/bull.py`（產生 `data/bull.json`）、`crawler/stock_data.py`（產生 `data/stock/`）。直接讀 main 分支的檔案，格式不符會讓 insiders 執行失敗 |
-| `data/financials/`（每家公司單季財報） | 目前還沒有。預定：value-line-report 的「財報圖表」分頁，之後是 tw-earnings | 說明見 value-line-report 的 `docs/財報圖表-交接.md` |
+| `data/revenue/co/`（每家公司月營收） | `htnvt241/value-line-report` | 「財報圖表」分頁 `js/fin-data.js`，瀏覽器直接讀 main 分支。欄位或單位不符會顯示錯誤 |
+| `data/financials/co/`（每家公司單季財報） | `htnvt241/value-line-report` | 同上；之後預定 tw-earnings |
 
 - 新增使用者時，在這張表登記，並在該網站的 repo 註明依賴這裡。
 - 已有使用者的檔案，只能新增欄位或新檔案；要改名、改單位、改欄位順序或刪除，先改好所有使用的網站。
